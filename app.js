@@ -68,7 +68,7 @@ async function loadContent() {
 const cnt = id => activeLog(state).filter(e => e.kind === 'quest' && e.id === id).length;
 const lastDone = id => activeLog(state).filter(e => e.kind === 'quest' && e.id === id).map(e => e.date).sort().pop();
 function available(q) {
-  if (q.needs && cnt(q.needs) <= cnt(q.id)) return false;
+  if (q.needs && [].concat(q.needs).reduce((n, id) => n + cnt(id), 0) <= cnt(q.id)) return false;
   if (q.every === undefined) return cnt(q.id) === 0;
   return q.every === 0 || cnt(q.id) === 0 || daysBetween(lastDone(q.id), today()) >= q.every;
 }
