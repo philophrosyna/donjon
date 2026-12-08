@@ -17,6 +17,7 @@ let tab = 'quete';
 let chooser = false;
 let timer = null; // {end}
 let syncTimer = null;
+let authBad = false; // code refusé : on n'insiste pas
 
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }
 const code = () => localStorage.getItem('donjon-code') || '';
@@ -37,12 +38,15 @@ async function api(path, opts = {}) {
   const r = await fetch(API_URL + path, {
     ...opts, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + code(), ...(opts.headers || {}) },
   });
-  if (!r.ok) throw new Error(r.status === 401 ? 'Code refusé' : 'Erreur ' + r.status);
+  if (!r.ok) {
+    if (r.status === 401 || r.status === 429) authBad = true;
+    throw new Error(r.status === 401 ? 'Code refusé' : r.status === 429 ? 'Trop d'essais, attends 15 min' : 'Erreur ' + r.status);
+  }
   return r.json();
 }
 
 async function sync() {
-  if (!API_URL || !code()) return;
+  if (!API_URL || !code() || authBad) return;
   try {
     const merged = await api('/api/state', { method: 'POST', body: JSON.stringify(state) });
     state = mergeState(state, merged);
@@ -53,7 +57,7 @@ async function sync() {
 
 async function loadContent() {
   try {
-    if (API_URL && code()) content = await api('/api/content');
+    if (API_URL && code() && !authBad) content = await api('/api/content');
     else content = await (await fetch('./private/prologue.json', { cache: 'no-store' })).json();
     localStorage.setItem('donjon-content', JSON.stringify(content));
   } catch (_) { /* cache local */ }
@@ -265,7 +269,11 @@ document.addEventListener('click', async e => {
     else if (a === 'gamelle-stop') { state.gamelles.closed = true; state.gamelles.total = Math.max(1, gamellesSaved(state)); save(); }
     else if (a === 'gamelle-undo') undoLast2('gamelle');
     else if (a === 'budget') { visiteBudget = +t.dataset.m; render(); }
-    else if (a === 'save-code') { localStorage.setItem('donjon-code', $('#code').value.trim()); await loadContent(); await sync(); toast('Enregistré'); }
+    else if (a === 'save-code') {
+      localStorage.setItem('donjon-code', $('#code').value.trim()); authBad = false;
+      content = await api('/api/content'); localStorage.setItem('donjon-content', JSON.stringify(content));
+      await sync(); render(); toast('Code accepté ✓');
+    }
     else if (a === 'notif-on') await enableNotif();
     else if (a === 'notif-test') { await api('/api/test', { method: 'POST' }); toast('Notification envoyée'); }
     else if (a === 'pause') { state.pause.manual = d; save(); }
