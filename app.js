@@ -186,10 +186,18 @@ function viewDonjon() {
     ${g.closed ? '' : `<div class="row"><button class="primary" data-act="gamelle">Gamelle sauvée +15 XP</button></div>
     <div class="row"><button data-act="gamelle-more">J'en ai retrouvé une autre</button><button class="ghost" data-act="gamelle-stop">Excavation terminée</button></div>`}
     ${saved ? `<div class="row"><button class="ghost" data-act="gamelle-undo">Annuler la dernière</button></div>` : ''}</div>`;
-  const zs = {};
-  activeLog(state).forEach(e => { if (e.zone) zs[e.zone] = (zs[e.zone] || 0) + 1; });
-  out += `<div class="card"><h3>Zones du donjon</h3>${(content.zones || []).map(z =>
-    `<div class="log"><span>${z.emoji} ${esc(z.name)}</span><span>${zs[z.id] || 0} quête${(zs[z.id] || 0) > 1 ? 's' : ''}</span></div>`).join('')}</div>`;
+  const last = {};
+  activeLog(state).forEach(e => { if (e.zone && (!last[e.zone] || e.date > last[e.zone])) last[e.zone] = e.date; });
+  const st0 = z => {
+    if (!last[z.id]) return { icon: '⚪', txt: 'jamais touchée', pts: 0 };
+    const n = daysBetween(last[z.id], today());
+    return n <= (z.fresh || 7) ? { icon: '🟢', txt: n === 0 ? "aujourd'hui" : `il y a ${n} j`, pts: 1 } : { icon: '🟡', txt: `à revoir (il y a ${n} j)`, pts: 0.5 };
+  };
+  const zones = content.zones || [];
+  const score = zones.length ? Math.round(zones.reduce((n, z) => n + st0(z).pts, 0) / zones.length * 100) : 0;
+  out += `<div class="card"><h3>Le donjon est propre à ${score} %</h3><div class="bar"><i style="width:${score}%"></i></div>
+    <div class="muted">🟢 faite récemment · 🟡 à revoir · ⚪ jamais touchée</div>
+    ${zones.map(z => { const s = st0(z); return `<div class="log"><span>${s.icon} ${z.emoji} ${esc(z.name)}<br><span class="muted">${s.txt}</span></span><button data-act="zone-do" data-zone="${esc(z.id)}">Que faire ici ?</button></div>`; }).join('')}</div>`;
   return out;
 }
 
@@ -271,6 +279,12 @@ document.addEventListener('click', async e => {
     else if (a === 'five') { timer = { end: Date.now() + 300000 }; render(); }
     else if (a === 'other') { chooser = !chooser; render(); }
     else if (a === 'add' && q) { (state.queue ||= []).push(q.id); toast('Ajoutée à tes quêtes en cours'); save(); }
+    else if (a === 'zone-do') {
+      const queued = new Set(state.queue || []);
+      const pick = (content.quests || []).filter(x => ['pool', 'long'].includes(x.kind) && x.zone === t.dataset.zone && available(x) && !queued.has(x.id)).sort((x, y) => x.min - y.min)[0];
+      if (!pick) toast('Aucune quête disponible pour cette zone');
+      else { (state.queue ||= []).push(pick.id); toast('Ajoutée : ' + pick.title); tab = 'quete'; save(); window.scrollTo(0, 0); }
+    }
     else if (a === 'unqueue') { state.queue = (state.queue || []).filter(x => x !== t.dataset.id); save(); }
     else if (a === 'close-other') { chooser = false; render(); }
     else if (a === 'skip') { state.skipped[d] = true; save(); }
