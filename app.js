@@ -1,5 +1,5 @@
 import {
-  LEVELS, CHEST_EVERY, CHEST_ITEMS, fmt, parse, addDays, dow, emptyState, activeLog, xpTotal, countKind,
+  LEVELS, CHEST_EVERY, CHEST_ITEMS, fmt, parse, addDays, daysBetween, dow, emptyState, activeLog, xpTotal, countKind,
   doneQuestIds, gamellesSaved, levelInfo, isPaused, inSeason, plannedQuestId, questById, streak, mergeState,
 } from './game.js';
 import { API_URL, VAPID_PUBLIC_KEY, APP_VERSION } from './config.js';
@@ -65,6 +65,13 @@ async function loadContent() {
 }
 
 /* ---------- Actions ---------- */
+const cnt = id => activeLog(state).filter(e => e.kind === 'quest' && e.id === id).length;
+const lastDone = id => activeLog(state).filter(e => e.kind === 'quest' && e.id === id).map(e => e.date).sort().pop();
+function available(q) {
+  if (q.needs && cnt(q.needs) <= cnt(q.id)) return false;
+  if (q.every === undefined) return cnt(q.id) === 0;
+  return q.every === 0 || cnt(q.id) === 0 || daysBetween(lastDone(q.id), today()) >= q.every;
+}
 function addLog(kind, id, xp, zone, extraKey) {
   const t = Date.now();
   state.log.push({ k: `${kind}:${id}:${today()}:${t}${extraKey || ''}`, id, kind, date: today(), xp, zone: zone || '', t });
@@ -96,7 +103,7 @@ function questCard(q, done) {
     <div class="lore">${esc(q.lore)}</div>
     <div class="real">${esc(q.real)}</div>
     ${stepsHtml(q)}
-    ${done ? `<div class="center big">✅</div><div class="row"><button class="ghost" data-act="undo" data-id="${esc(q.id)}">Annuler</button></div>`
+    ${done ? `<div class="center big">✅</div><div class="row"><button data-act="other">Une autre quête</button><button class="ghost" data-act="undo" data-id="${esc(q.id)}">Annuler</button></div>`
       : `<div class="row"><button class="primary" data-act="done" data-id="${esc(q.id)}">Fait ✅</button></div>
          <div class="row"><button data-act="five">Juste 5 min</button><button data-act="other">Autre quête</button><button class="ghost" data-act="skip">Pas aujourd'hui</button></div>`}
   </div>`;
@@ -134,7 +141,8 @@ function viewQuete() {
   }
   const id = plannedQuestId(content, state, d);
   const q = id && questById(content, id);
-  const done = q && doneQuestIds(state).has(q.id) && activeLog(state).some(e => e.kind === 'quest' && e.id === q.id && e.date === d);
+  const since = (state.overrideAt || {})[d] || 0;
+  const done = q && activeLog(state).some(e => e.kind === 'quest' && e.id === q.id && e.date === d && e.t > since);
   if (state.skipped[d] && !q) out += `<div class="card center muted">Pas de quête aujourd'hui.</div>`;
   else if (q) {
     out += timerHtml();
@@ -147,7 +155,7 @@ function viewQuete() {
 
 function chooserHtml() {
   const done = doneQuestIds(state);
-  const list = (content.quests || []).filter(q => ['pool', 'long'].includes(q.kind) && !done.has(q.id));
+  const list = (content.quests || []).filter(q => ['pool', 'long'].includes(q.kind) && available(q));
   return `<div class="card"><h3>Autre quête</h3>${['pool', 'long'].map(k => `
     <div class="muted">${k === 'pool' ? 'Courtes' : "J'ai du temps"}</div>
     ${list.filter(q => q.kind === k).map(q => `<div class="row"><button data-act="pick" data-id="${esc(q.id)}">${esc(q.title)} · ${q.min} min · +${q.xp}</button></div>`).join('') || '<div class="muted">Toutes faites.</div>'}`).join('')}
@@ -259,7 +267,7 @@ document.addEventListener('click', async e => {
     else if (a === 'five') { timer = { end: Date.now() + 300000 }; render(); }
     else if (a === 'other') { chooser = true; render(); }
     else if (a === 'close-other') { chooser = false; render(); }
-    else if (a === 'pick' && q) { state.override[d] = q.id; chooser = false; save(); }
+    else if (a === 'pick' && q) { state.override[d] = q.id; (state.overrideAt ||= {})[d] = Date.now(); chooser = false; save(); }
     else if (a === 'skip') { state.skipped[d] = true; save(); }
     else if (a === 'pass-done') {
       addLog('passage', 'passage', content.passage.xp, ''); toast(`+${content.passage.xp} XP`); save();
