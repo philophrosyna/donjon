@@ -84,7 +84,8 @@ function completeQuest(q) {
   addLog('quest', q.id, q.xp, q.zone);
   const n = countKind(state, 'quest') + countKind(state, 'passage');
   toast(n % CHEST_EVERY === 0 ? '🎁 Un coffre à ouvrir !' : `+${q.xp} XP`);
-  timer = null; chooser = false;
+  state.queue = (state.queue || []).filter(x => x !== q.id);
+  timer = null;
   save();
 }
 
@@ -95,7 +96,7 @@ function stepsHtml(q) {
     `<li class="${arr[i] ? 'done' : ''}"><input type="checkbox" data-step="${esc(q.id)}:${i}" ${arr[i] ? 'checked' : ''}><span>${esc(s)}</span></li>`).join('')}</ul>`;
 }
 
-function questCard(q, done) {
+function questCard(q, done, mode) {
   const z = (content.zones || []).find(z => z.id === q.zone);
   return `<div class="card">
     <div class="meta"><span class="chip">${z ? z.emoji + ' ' + esc(z.name) : ''}</span><span class="chip">⏱ ${q.min} min</span><span class="chip gold">+${q.xp} XP</span></div>
@@ -103,9 +104,10 @@ function questCard(q, done) {
     <div class="lore">${esc(q.lore)}</div>
     <div class="real">${esc(q.real)}</div>
     ${stepsHtml(q)}
-    ${done ? `<div class="center big">✅</div><div class="row"><button data-act="other">Une autre quête</button><button class="ghost" data-act="undo" data-id="${esc(q.id)}">Annuler</button></div>`
+    ${mode === 'queue' ? `<div class="row"><button class="primary" data-act="done" data-id="${esc(q.id)}">Fait ✅</button><button class="ghost" data-act="unqueue" data-id="${esc(q.id)}">Retirer</button></div>`
+    : done ? `<div class="center big">✅</div><div class="row"><button data-act="other">Quêtes en plus</button><button class="ghost" data-act="undo" data-id="${esc(q.id)}">Annuler</button></div>`
       : `<div class="row"><button class="primary" data-act="done" data-id="${esc(q.id)}">Fait ✅</button></div>
-         <div class="row"><button data-act="five">Juste 5 min</button><button data-act="other">Autre quête</button><button class="ghost" data-act="skip">Pas aujourd'hui</button></div>`}
+         <div class="row"><button data-act="five">Juste 5 min</button><button data-act="other">Quêtes en plus</button><button class="ghost" data-act="skip">Pas aujourd'hui</button></div>`}
   </div>`;
 }
 
@@ -139,26 +141,28 @@ function viewQuete() {
     const s = content.season;
     return out + `<div class="card center"><h2>${d < s.start ? '⏳ Pas encore' : '🏁 Saison terminée'}</h2><div class="muted">${esc(s.name)} : du ${longDate(s.start)} au ${longDate(s.end)}.</div></div>`;
   }
-  const id = plannedQuestId(content, state, d);
+  const id = (content.days || {})[d];
   const q = id && questById(content, id);
-  const since = (state.overrideAt || {})[d] || 0;
-  const done = q && activeLog(state).some(e => e.kind === 'quest' && e.id === q.id && e.date === d && e.t > since);
+  const done = q && activeLog(state).some(e => e.kind === 'quest' && e.id === q.id && e.date === d);
   if (state.skipped[d] && !q) out += `<div class="card center muted">Pas de quête aujourd'hui.</div>`;
   else if (q) {
     out += timerHtml();
     out += questCard(q, done);
     if (state.skipped[d] && !done) out = `<div class="card center muted">Quête reportée. Elle reste là si tu changes d'avis.</div>` + out;
-  } else out += `<div class="card center muted">Pas de quête prévue aujourd'hui.</div>`;
-  if (chooser) out += chooserHtml();
+  } else out += `<div class="card center muted">Pas de quête prévue aujourd'hui.</div>
+    <div class="row"><button data-act="other">Quêtes en plus</button></div>`;
+  const queued = (state.queue || []).map(i => questById(content, i)).filter(Boolean);
+  if (queued.length) out += `<h3 style="margin:18px 4px 0;color:var(--gold)">Mes quêtes en cours</h3>` + queued.map(x => questCard(x, false, 'queue')).join('');
+  if (chooser) out += chooserHtml(q);
   return out;
 }
 
-function chooserHtml() {
-  const done = doneQuestIds(state);
-  const list = (content.quests || []).filter(q => ['pool', 'long'].includes(q.kind) && available(q));
-  return `<div class="card"><h3>Autre quête</h3>${['pool', 'long'].map(k => `
+function chooserHtml(main) {
+  const queued = new Set(state.queue || []);
+  const list = (content.quests || []).filter(q => ['pool', 'long'].includes(q.kind) && available(q) && !queued.has(q.id) && !(main && main.id === q.id));
+  return `<div class="card"><h3>Quêtes disponibles</h3>${['pool', 'long'].map(k => `
     <div class="muted">${k === 'pool' ? 'Courtes' : "J'ai du temps"}</div>
-    ${list.filter(q => q.kind === k).map(q => `<div class="row"><button data-act="pick" data-id="${esc(q.id)}">${esc(q.title)} · ${q.min} min · +${q.xp}</button></div>`).join('') || '<div class="muted">Toutes faites.</div>'}`).join('')}
+    ${list.filter(q => q.kind === k).map(q => `<div class="row"><button data-act="add" data-id="${esc(q.id)}">＋ ${esc(q.title)} · ${q.min} min · +${q.xp}</button></div>`).join('') || '<div class="muted">Toutes faites.</div>'}`).join('')}
     <div class="row"><button class="ghost" data-act="close-other">Fermer</button></div></div>`;
 }
 
@@ -265,9 +269,10 @@ document.addEventListener('click', async e => {
     if (a === 'done' && q) completeQuest(q);
     else if (a === 'undo') undoLast('quest', t.dataset.id);
     else if (a === 'five') { timer = { end: Date.now() + 300000 }; render(); }
-    else if (a === 'other') { chooser = true; render(); }
+    else if (a === 'other') { chooser = !chooser; render(); }
+    else if (a === 'add' && q) { (state.queue ||= []).push(q.id); toast('Ajoutée à tes quêtes en cours'); save(); }
+    else if (a === 'unqueue') { state.queue = (state.queue || []).filter(x => x !== t.dataset.id); save(); }
     else if (a === 'close-other') { chooser = false; render(); }
-    else if (a === 'pick' && q) { state.override[d] = q.id; (state.overrideAt ||= {})[d] = Date.now(); chooser = false; save(); }
     else if (a === 'skip') { state.skipped[d] = true; save(); }
     else if (a === 'pass-done') {
       addLog('passage', 'passage', content.passage.xp, ''); toast(`+${content.passage.xp} XP`); save();

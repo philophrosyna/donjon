@@ -39,7 +39,8 @@ export function emptyState() {
     log: [],            // {k, id, kind, date, xp, zone, t}
     undone: [],         // clés annulées
     skipped: {},        // date -> true (« pas aujourd'hui »)
-    override: {},       // date -> id de quête choisie à la place de celle prévue
+    override: {},       // (ancien) date -> id de quête choisie à la place de celle prévue
+    queue: [],          // quêtes en cours choisies en plus
     steps: {},          // id -> [bool]
     passages: {},       // date -> {items:[bool]}
     visite: {},         // date -> {id:bool}
