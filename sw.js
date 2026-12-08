@@ -1,4 +1,4 @@
-const CACHE = 'donjon-v2';
+const CACHE = 'donjon-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'game.js', 'config.js', 'manifest.json'];
 
 self.addEventListener('install', e => {

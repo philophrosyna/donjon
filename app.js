@@ -225,7 +225,7 @@ function viewReglages() {
 function render() {
   document.body.classList.toggle('sober', !!state.settings.sober);
   const d = today();
-  $('#hd-sub').textContent = longDate(d) + (content ? ' · ' + content.season.name : '');
+  $('#hd-sub').textContent = longDate(d) + (content ? ' · ' + content.season.name : '') + ' · v' + APP_VERSION;
   const v = { quete: viewQuete, donjon: viewDonjon, visite: viewVisite, trophees: viewTrophees, reglages: viewReglages }[tab];
   const scroll = window.scrollY;
   $('#view').innerHTML = v();
