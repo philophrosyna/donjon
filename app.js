@@ -40,7 +40,7 @@ async function api(path, opts = {}) {
   });
   if (!r.ok) {
     if (r.status === 401 || r.status === 429) authBad = true;
-    throw new Error(r.status === 401 ? 'Code refusé' : r.status === 429 ? 'Trop d'essais, attends 15 min' : 'Erreur ' + r.status);
+    throw new Error(r.status === 401 ? 'Code refusé' : r.status === 429 ? "Trop d'essais, attends 15 min" : 'Erreur ' + r.status);
   }
   return r.json();
 }
