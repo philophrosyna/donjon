@@ -1,0 +1,52 @@
+:root {
+  --bg: #1a1420; --card: #261d30; --card2: #30263b; --ink: #f1e9f7; --mut: #a999b8;
+  --gold: #e8b64c; --green: #7bc96f; --red: #d9685c; --line: #3b2f48;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.45 -apple-system, system-ui, sans-serif; }
+body { min-height: 100vh; padding-top: env(safe-area-inset-top); padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+header { padding: 14px 18px 4px; }
+#hd-title { font-size: 22px; font-weight: 700; color: var(--gold); letter-spacing: .5px; }
+#hd-sub { color: var(--mut); font-size: 14px; }
+main { padding: 8px 14px 24px; max-width: 640px; margin: 0 auto; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 12px 0; }
+.card h2 { margin: 0 0 6px; font-size: 20px; }
+.card h3 { margin: 0 0 8px; font-size: 16px; color: var(--gold); }
+.lore { color: var(--mut); font-style: italic; margin: 4px 0 10px; }
+.real { margin: 8px 0; }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+.chip { background: var(--card2); border-radius: 999px; padding: 3px 10px; font-size: 13px; color: var(--mut); }
+.chip.gold { color: var(--gold); }
+.steps { list-style: none; margin: 8px 0; padding: 0; }
+.steps li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 4px; border-top: 1px solid var(--line); }
+.steps li:first-child { border-top: 0; }
+.steps input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--gold); flex: none; }
+.steps li.done span { text-decoration: line-through; color: var(--mut); }
+button, .btn { font: inherit; border: 0; border-radius: 12px; padding: 13px 16px; background: var(--card2); color: var(--ink); min-height: 48px; }
+button.primary { background: var(--gold); color: #2a1d05; font-weight: 700; }
+button.ghost { background: transparent; border: 1px solid var(--line); color: var(--mut); }
+button.danger { background: transparent; border: 1px solid var(--red); color: var(--red); }
+button:active { opacity: .75; }
+button:disabled { opacity: .4; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.row > button { flex: 1 1 auto; }
+.bar { height: 12px; background: var(--card2); border-radius: 6px; overflow: hidden; margin: 6px 0; }
+.bar > i { display: block; height: 100%; background: var(--gold); border-radius: 6px; transition: width .4s; }
+.bar.boss > i { background: var(--red); }
+.big { font-size: 40px; font-weight: 700; color: var(--gold); text-align: center; }
+.center { text-align: center; }
+.muted { color: var(--mut); font-size: 14px; }
+.timer { font-size: 54px; font-weight: 700; text-align: center; color: var(--gold); font-variant-numeric: tabular-nums; }
+input[type=text], input[type=password], input[type=date], input[type=time], select {
+  font: inherit; width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--ink);
+}
+label.set { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; }
+.chest { display: inline-block; font-size: 15px; background: var(--card2); border-radius: 12px; padding: 8px 10px; margin: 4px 4px 0 0; }
+.log { font-size: 14px; color: var(--mut); padding: 6px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
+nav#tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #120d18; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+nav#tabs button { flex: 1; background: none; border-radius: 0; padding: 8px 0 6px; font-size: 22px; line-height: 1.1; color: var(--mut); min-height: 58px; }
+nav#tabs button span { display: block; font-size: 11px; }
+nav#tabs button.on { color: var(--gold); }
+#toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--gold); color: #2a1d05; padding: 10px 16px; border-radius: 12px; z-index: 9; max-width: 90%; text-align: center; font-weight: 600; }
+body.sober .lore { display: none; }
+body.sober { --gold: #9ec1e8; }

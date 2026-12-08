@@ -1,0 +1,6 @@
+private/
+worker/node_modules/
+worker/.wrangler/
+vapid-private.txt
+*.local
+.claude/

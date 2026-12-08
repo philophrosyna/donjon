@@ -1,0 +1,13 @@
+{
+  "name": "donjon-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  "kv_namespaces": [
+    { "binding": "KV", "id": "9d189777e2724023afeaf244424314ae" }
+  ],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "VAPID_PUBLIC_KEY": "BO15f2TCFMeJAQzgbd22DvtE5vprrbqJIb72_Fa-HOVkaLrKWY9IaJgxLsWVe6uUSmkFfNpA_0xQDkkoUxPulGk",
+    "VAPID_SUBJECT": "https://philophrosyne2.github.io/donjon/"
+  }
+}

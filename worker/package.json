@@ -1,0 +1,7 @@
+{
+  "name": "donjon-worker",
+  "version": "1.0.0",
+  "private": true,
+  "devDependencies": { "wrangler": "^4.143.1" },
+  "dependencies": { "@block65/webcrypto-web-push": "^2.0.0" }
+}

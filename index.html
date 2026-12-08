@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Donjon">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+<title>Donjon</title>
+</head>
+<body>
+<header>
+  <div id="hd-title">Donjon</div>
+  <div id="hd-sub"></div>
+</header>
+<main id="view"></main>
+<nav id="tabs">
+  <button data-tab="quete" class="on">⚔️<span>Quête</span></button>
+  <button data-tab="donjon">🏰<span>Donjon</span></button>
+  <button data-tab="visite">🚪<span>Visite</span></button>
+  <button data-tab="trophees">🏆<span>Trophées</span></button>
+  <button data-tab="reglages">⚙️<span>Réglages</span></button>
+</nav>
+<div id="toast" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
