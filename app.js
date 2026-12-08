@@ -153,17 +153,18 @@ function viewQuete() {
     <div class="row"><button data-act="other">Quêtes en plus</button></div>`;
   const queued = (state.queue || []).map(i => questById(content, i)).filter(Boolean);
   if (queued.length) out += `<h3 style="margin:18px 4px 0;color:var(--gold)">Mes quêtes en cours</h3>` + queued.map(x => questCard(x, false, 'queue')).join('');
-  if (chooser) out += chooserHtml(q);
+  out += chooserHtml(q);
   return out;
 }
 
 function chooserHtml(main) {
   const queued = new Set(state.queue || []);
   const list = (content.quests || []).filter(q => ['pool', 'long'].includes(q.kind) && available(q) && !queued.has(q.id) && !(main && main.id === q.id));
-  return `<div class="card"><h3>Quêtes disponibles</h3>${['pool', 'long'].map(k => `
+  const head = `<button class="ghost" style="width:100%;text-align:left;margin-top:14px" data-act="other">${chooser ? '▼' : '▶'} Quêtes disponibles (${list.length})</button>`;
+  if (!chooser) return head;
+  return head + `<div class="card">${['pool', 'long'].map(k => `
     <div class="muted">${k === 'pool' ? 'Courtes' : "J'ai du temps"}</div>
-    ${list.filter(q => q.kind === k).map(q => `<div class="row"><button data-act="add" data-id="${esc(q.id)}">＋ ${esc(q.title)} · ${q.min} min · +${q.xp}</button></div>`).join('') || '<div class="muted">Toutes faites.</div>'}`).join('')}
-    <div class="row"><button class="ghost" data-act="close-other">Fermer</button></div></div>`;
+    ${list.filter(q => q.kind === k).map(q => `<div class="row"><button data-act="add" data-id="${esc(q.id)}">＋ ${esc(q.title)} · ${q.min} min · +${q.xp}</button></div>`).join('') || '<div class="muted">Aucune pour le moment.</div>'}`).join('')}</div>`;
 }
 
 function viewDonjon() {
