@@ -2,7 +2,7 @@ import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { emptyState, mergeState, quoteForNotification, isPaused, activeLog, addDays, parse } from '../../game.js';
 
 const TZ = 'Europe/Paris';
-const ALLOWED_ORIGINS = ['https://philophrosyne2.github.io', 'http://127.0.0.1:8766', 'http://localhost:8766'];
+const ALLOWED_ORIGINS = ['https://philophrosyna.github.io', 'http://127.0.0.1:8766', 'http://localhost:8766'];
 const MAX_BODY = 512 * 1024;
 const MAX_FAILS = 5;
 const FAIL_TTL = 15 * 60;

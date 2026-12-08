@@ -8,6 +8,6 @@
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
     "VAPID_PUBLIC_KEY": "BO15f2TCFMeJAQzgbd22DvtE5vprrbqJIb72_Fa-HOVkaLrKWY9IaJgxLsWVe6uUSmkFfNpA_0xQDkkoUxPulGk",
-    "VAPID_SUBJECT": "https://philophrosyne2.github.io/donjon/"
+    "VAPID_SUBJECT": "https://philophrosyna.github.io/donjon/"
   }
 }
