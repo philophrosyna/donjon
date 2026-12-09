@@ -1,6 +1,6 @@
 import {
   LEVELS, CHEST_EVERY, CHEST_ITEMS, fmt, parse, addDays, daysBetween, dow, emptyState, activeLog, xpTotal, countKind,
-  doneQuestIds, doneEquivalent, gamellesSaved, levelInfo, isPaused, inSeason, plannedQuestId, questById, streak, mergeState,
+  doneQuestIds, doneEquivalent, questOfDay, nextPending, gamellesSaved, levelInfo, isPaused, inSeason, plannedQuestId, questById, streak, mergeState,
 } from './game.js';
 import { API_URL, VAPID_PUBLIC_KEY, APP_VERSION } from './config.js';
 
@@ -143,19 +143,23 @@ function viewQuete() {
     const s = content.season;
     return out + `<div class="card center"><h2>${d < s.start ? '⏳ Pas encore' : '🏁 Saison terminée'}</h2><div class="muted">${esc(s.name)} : du ${longDate(s.start)} au ${longDate(s.end)}.</div></div>`;
   }
-  const id = (content.days || {})[d];
-  const q = id && questById(content, id);
-  const doneOwn = q && activeLog(state).some(e => e.kind === 'quest' && e.id === q.id && e.date === d);
-  const doneAlias = q && !doneOwn && doneEquivalent(state, q, d);
-  const done = doneOwn || doneAlias;
+  const planned = questById(content, (content.days || {})[d]);
+  const q = questOfDay(content, state, d);
+  const shifted = q && planned && q.id !== planned.id;
+  const done = q && activeLog(state).some(e => e.kind === 'quest' && e.id === q.id && e.date === d);
+  const doneAlias = false;
   if (state.skipped[d] && !q) out += `<div class="card center muted">Pas de quête aujourd'hui.</div>`;
   else if (q) {
     out += timerHtml();
-    if (doneAlias) out += `<div class="card center muted">Déjà fait avant 👍 (tu avais fait l'équivalent).</div>`;
+    if (shifted) out += `<div class="card center muted">« ${esc(planned.title)} » est déjà faite 👍 Voici la suivante.</div>`;
     out += questCard(q, done);
     if (state.skipped[d] && !done) out = `<div class="card center muted">Quête reportée. Elle reste là si tu changes d'avis.</div>` + out;
   } else out += `<div class="card center muted">Pas de quête prévue aujourd'hui.</div>
     <div class="row"><button data-act="other">Quêtes en plus</button></div>`;
+  if (done) {
+    const nx = nextPending(content, state, d);
+    if (nx && !(state.queue || []).includes(nx.id)) out += `<div class="card"><h3>Si tu en veux une autre</h3><div class="muted">Prochaine du calendrier : ${esc(nx.title)} · ${nx.min} min</div><div class="row"><button data-act="add" data-id="${esc(nx.id)}">＋ L'ajouter à mes quêtes en cours</button></div></div>`;
+  }
   const queued = (state.queue || []).map(i => questById(content, i)).filter(Boolean);
   if (queued.length) out += `<h3 style="margin:18px 4px 0;color:var(--gold)">Mes quêtes en cours</h3>` + queued.map(x => questCard(x, false, 'queue')).join('');
   out += chooserHtml(q);

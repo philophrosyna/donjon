@@ -89,13 +89,31 @@ export function doneEquivalent(state, q, date) {
   return activeLog(state).some(e => e.kind === 'quest' && ids.has(e.id) && (e.id === q.id || e.date >= from));
 }
 
+// Prochaine quête du calendrier pas encore faite (hors boss et épilogue), après la date donnée.
+export function nextPending(content, state, date) {
+  const dates = Object.keys(content.days || {}).filter(d => d > date && d <= content.season.end).sort();
+  for (const d of dates) {
+    const q = questById(content, content.days[d]);
+    if (q && !['boss', 'epilogue'].includes(q.kind) && !doneEquivalent(state, q, date)) return q;
+  }
+  return null;
+}
+
+// Quête du jour : celle du calendrier ; si son équivalent est déjà fait (sans elle-même), la prochaine pas faite.
+export function questOfDay(content, state, date) {
+  const q = questById(content, (content.days || {})[date]);
+  if (!q) return null;
+  const own = activeLog(state).some(e => e.kind === 'quest' && e.id === q.id);
+  if (!own && doneEquivalent(state, q, date)) return nextPending(content, state, date) || q;
+  return q;
+}
+
 // Faut-il envoyer la notification du soir ? Renvoie la quête ou null.
 export function quoteForNotification(content, state, date) {
   if (!inSeason(content, date) || isPaused(state, date) || (state.skipped || {})[date]) return null;
-  const id = plannedQuestId(content, state, date);
-  if (!id) return null;
-  const q = questById(content, id);
-  if (!q || doneEquivalent(state, q, date)) return null;
+  const q = questOfDay(content, state, date);
+  if (!q) return null;
+  if (activeLog(state).some(e => e.kind === 'quest' && e.id === q.id)) return null;
   return q;
 }
 
