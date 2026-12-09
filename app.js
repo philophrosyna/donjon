@@ -80,10 +80,20 @@ function addLog(kind, id, xp, zone, extraKey) {
 }
 function undoLast(kind, id) {
   const e = activeLog(state).filter(x => x.kind === kind && x.id === id && x.date === today()).pop();
-  if (e) { state.undone.push(e.k); save(); }
+  if (e) {
+    state.undone.push(e.k);
+    activeLog(state).filter(x => x.kind === 'gamelle' && x.via === e.t).forEach(x => state.undone.push(x.k));
+    save();
+  }
 }
 function completeQuest(q) {
-  addLog('quest', q.id, q.xp, q.zone);
+  const tq = Date.now();
+  state.log.push({ k: `quest:${q.id}:${today()}:${tq}`, id: q.id, kind: 'quest', date: today(), xp: q.xp, zone: q.zone || '', t: tq });
+  // Quêtes qui comptent des gamelles : ajoute au compteur du Donjon (sans XP en plus).
+  if (q.gamelles && state.gamelles && !state.gamelles.closed) {
+    const n = Math.min(q.gamelles, Math.max(0, state.gamelles.total - gamellesSaved(state)));
+    for (let i = 0; i < n; i++) state.log.push({ k: `gamelle:${q.id}:${today()}:${tq}:${i}`, id: 'gamelle', kind: 'gamelle', date: today(), xp: 0, zone: 'evier', t: tq + i + 1, via: tq });
+  }
   const n = countKind(state, 'quest') + countKind(state, 'passage');
   toast(n % CHEST_EVERY === 0 ? '🎁 Un coffre à ouvrir !' : `+${q.xp} XP`);
   state.queue = (state.queue || []).filter(x => x !== q.id);
