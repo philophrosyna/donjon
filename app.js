@@ -68,6 +68,8 @@ async function loadContent() {
 const cnt = id => activeLog(state).filter(e => e.kind === 'quest' && e.id === id).length;
 const lastDone = id => activeLog(state).filter(e => e.kind === 'quest' && e.id === id).map(e => e.date).sort().pop();
 function available(q) {
+  const sn = (state.snooze || {})[q.id];
+  if (sn && q.every > 0 && daysBetween(sn, today()) < q.every) return false;
   if (q.needs && [].concat(q.needs).reduce((n, id) => n + cnt(id), 0) <= cnt(q.id)) return false;
   if (q.every === undefined) return cnt(q.id) === 0;
   return q.every === 0 || cnt(q.id) === 0 || daysBetween(lastDone(q.id), today()) >= q.every;
@@ -164,7 +166,7 @@ function chooserHtml(main) {
   if (!chooser) return head;
   return head + `<div class="card">${['pool', 'long'].map(k => `
     <div class="muted">${k === 'pool' ? 'Courtes' : "J'ai du temps"}</div>
-    ${list.filter(q => q.kind === k).map(q => `<div class="row"><button data-act="add" data-id="${esc(q.id)}">＋ ${esc(q.title)} · ${q.min} min · +${q.xp}</button></div>`).join('') || '<div class="muted">Aucune pour le moment.</div>'}`).join('')}</div>`;
+    ${list.filter(q => q.kind === k).map(q => `<div class="row"><button data-act="add" data-id="${esc(q.id)}">＋ ${esc(q.title)} · ${q.min} min · +${q.xp}</button>${q.every > 0 ? `<button class="ghost" style="flex:0 0 auto" data-act="nope" data-id="${esc(q.id)}">Pas besoin</button>` : ''}</div>`).join('') || '<div class="muted">Aucune pour le moment.</div>'}`).join('')}</div>`;
 }
 
 function viewDonjon() {
@@ -286,6 +288,7 @@ document.addEventListener('click', async e => {
       if (!pick) toast('Aucune quête disponible pour cette zone');
       else { (state.queue ||= []).push(pick.id); toast('Ajoutée : ' + pick.title); tab = 'quete'; save(); window.scrollTo(0, 0); }
     }
+    else if (a === 'nope') { (state.snooze ||= {})[t.dataset.id] = d; toast('Elle reviendra à la prochaine échéance'); save(); }
     else if (a === 'unqueue') { state.queue = (state.queue || []).filter(x => x !== t.dataset.id); save(); }
     else if (a === 'close-other') { chooser = false; render(); }
     else if (a === 'skip') { state.skipped[d] = true; save(); }
