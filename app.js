@@ -1,6 +1,6 @@
 import {
   LEVELS, CHEST_EVERY, CHEST_ITEMS, fmt, parse, addDays, daysBetween, dow, emptyState, activeLog, xpTotal, countKind,
-  doneQuestIds, gamellesSaved, levelInfo, isPaused, inSeason, plannedQuestId, questById, streak, mergeState,
+  doneQuestIds, doneEquivalent, gamellesSaved, levelInfo, isPaused, inSeason, plannedQuestId, questById, streak, mergeState,
 } from './game.js';
 import { API_URL, VAPID_PUBLIC_KEY, APP_VERSION } from './config.js';
 
@@ -145,10 +145,13 @@ function viewQuete() {
   }
   const id = (content.days || {})[d];
   const q = id && questById(content, id);
-  const done = q && activeLog(state).some(e => e.kind === 'quest' && e.id === q.id && e.date === d);
+  const doneOwn = q && activeLog(state).some(e => e.kind === 'quest' && e.id === q.id && e.date === d);
+  const doneAlias = q && !doneOwn && doneEquivalent(state, q, d);
+  const done = doneOwn || doneAlias;
   if (state.skipped[d] && !q) out += `<div class="card center muted">Pas de quête aujourd'hui.</div>`;
   else if (q) {
     out += timerHtml();
+    if (doneAlias) out += `<div class="card center muted">Déjà fait avant 👍 (tu avais fait l'équivalent).</div>`;
     out += questCard(q, done);
     if (state.skipped[d] && !done) out = `<div class="card center muted">Quête reportée. Elle reste là si tu changes d'avis.</div>` + out;
   } else out += `<div class="card center muted">Pas de quête prévue aujourd'hui.</div>

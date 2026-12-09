@@ -82,14 +82,21 @@ export const inSeason = (content, date) => !!content && !!content.season && date
 export const plannedQuestId = (content, state, date) => (state.override || {})[date] || (content.days || {})[date] || null;
 export const questById = (content, id) => (content.quests || []).find(q => q.id === id) || null;
 
+// Une quête est « déjà faite » si elle a été validée, ou si une quête équivalente (alias) l'a été dans les 2 derniers jours.
+export function doneEquivalent(state, q, date) {
+  const from = addDays(date, -2);
+  const ids = new Set([q.id, ...(q.alias || [])]);
+  return activeLog(state).some(e => e.kind === 'quest' && ids.has(e.id) && (e.id === q.id || e.date >= from));
+}
+
 // Faut-il envoyer la notification du soir ? Renvoie la quête ou null.
 export function quoteForNotification(content, state, date) {
   if (!inSeason(content, date) || isPaused(state, date) || (state.skipped || {})[date]) return null;
   const id = plannedQuestId(content, state, date);
   if (!id) return null;
-  const doneToday = activeLog(state).some(e => e.kind === 'quest' && e.id === id);
-  if (doneToday) return null;
-  return questById(content, id);
+  const q = questById(content, id);
+  if (!q || doneEquivalent(state, q, date)) return null;
+  return q;
 }
 
 // Série de jours : un jour manqué par semaine est pardonné (joker), les jours de pause sont ignorés.
