@@ -97,6 +97,8 @@ function completeQuest(q) {
   const n = countKind(state, 'quest') + countKind(state, 'passage');
   toast(n % CHEST_EVERY === 0 ? '🎁 Un coffre à ouvrir !' : `+${q.xp} XP`);
   state.queue = (state.queue || []).filter(x => x !== q.id);
+  // Plusieurs machines/lots en attente : la quête reste dans les quêtes en cours tant qu'il en reste un à traiter.
+  if (q.needs && available(q)) state.queue.push(q.id);
   // Étape suivante d'une chaîne (ex. machine → étendre) : ajoutée d'office aux quêtes en cours.
   if (q.next && !state.queue.includes(q.next) && questById(content, q.next) && available(questById(content, q.next))) { state.queue.push(q.next); toast('Prochaine étape ajoutée : ' + questById(content, q.next).title); }
   timer = null;
