@@ -175,7 +175,7 @@ function viewQuete() {
     if (nx && !(state.queue || []).includes(nx.id)) out += `<div class="card"><h3>Si tu en veux une autre</h3><div class="muted">Prochaine du calendrier : ${esc(nx.title)} · ${nx.min} min</div><div class="row"><button data-act="add" data-id="${esc(nx.id)}">＋ L'ajouter à mes quêtes en cours</button></div></div>`;
   }
   const queued = (state.queue || []).map(i => questById(content, i)).filter(Boolean);
-  if (queued.length) out += `<h3 style="margin:18px 4px 0;color:var(--gold)">Mes quêtes en cours</h3>` + queued.map(x => questCard(x, false, 'queue')).join('');
+  if (queued.length) out += `<h3 style="margin:18px 4px 0;color:var(--gold)">Mes quêtes en cours</h3>` + queued.map(x => { const n = x.needs ? [].concat(x.needs).reduce((s, id) => s + cnt(id), 0) - cnt(x.id) : 0; return (n > 1 ? `<div class="muted" style="margin:10px 6px 0">× ${n} à faire (une validation par lot)</div>` : '') + questCard(x, false, 'queue'); }).join('');
   out += chooserHtml(q);
   return out;
 }
